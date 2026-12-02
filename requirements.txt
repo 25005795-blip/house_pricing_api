@@ -1,10 +1,16 @@
+# Servidor
 fastapi
 uvicorn[standard]
-pydantic-settings
 python-dotenv
-pandas
-scikit-learn
-feature-engine
-mlflow
+
+# Modelo: mismas versiones con las que se entrenó (requirements.txt del modelo en MLflow)
+mlflow==3.18.0
+scikit-learn==1.9.1
+feature-engine==1.9.4
+skops==0.16.0
+pandas==3.1.0
+numpy==2.4.6
+
+# Pruebas
 pytest
 httpx
