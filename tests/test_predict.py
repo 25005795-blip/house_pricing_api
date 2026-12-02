@@ -1,6 +1,7 @@
 """Pruebas de los endpoints de predicción con un modelo falso (no requieren MLflow)."""
 
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
 from fastapi.testclient import TestClient
 import numpy as np
@@ -72,6 +73,34 @@ def test_predict_one_row_solo_con_las_columnas_del_modelo(client):
 def test_predict_one_row_falta_columna_obligatoria(client):
     row = {k: v for k, v in EXAMPLE_FULL_ROW.items() if k != "GrLivArea"}
     assert client.post("/predict_one_row", json=row).status_code == 422
+
+
+def test_predict_multiple_rows(client):
+    rows = [EXAMPLE_FULL_ROW, EXAMPLE_HOUSE, EXAMPLE_FULL_ROW]
+    response = client.post("/predict_multiple_rows", json=rows)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_version"] == "4"
+    preds = body["predictions"]
+    assert len(preds) == 3
+    assert [p["prediction"] for p in preds] == pytest.approx([200_000.0] * 3)
+    # Cada fila con su propio UUID; todas con el timestamp de la solicitud
+    assert len({UUID(p["id"]) for p in preds}) == 3
+    assert len({p["requested_at"] for p in preds}) == 1
+    requested_at = datetime.fromisoformat(preds[0]["requested_at"])
+    assert abs(datetime.now(timezone.utc) - requested_at) < timedelta(minutes=1)
+
+
+def test_predict_multiple_rows_arreglo_vacio(client):
+    assert client.post("/predict_multiple_rows", json=[]).status_code == 422
+
+
+def test_predict_multiple_rows_una_fila_invalida(client):
+    rows = [EXAMPLE_FULL_ROW, {**EXAMPLE_FULL_ROW, "OverallQual": 15}]
+    response = client.post("/predict_multiple_rows", json=rows)
+    assert response.status_code == 422
+    # El error indica la posición de la fila con problemas
+    assert response.json()["detail"][0]["loc"][:2] == ["body", 1]
 
 
 def test_model_info(client):

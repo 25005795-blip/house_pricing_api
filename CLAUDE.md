@@ -6,7 +6,8 @@ entrenado en el proyecto hermano `../House_pricing` (repo aparte).
 - Remoto: https://github.com/25005795-blip/house_pricing_api.git (rama `main`).
 - Idioma: código, docstrings, commits y respuestas en español.
 - El usuario es nuevo en git: Claude hace commit + push a `origin main` solo cuando se le pide.
-  Mensajes de commit en español. No hay `gh` CLI; el push va por HTTPS con credenciales guardadas.
+  Mensajes de commit en español. Cada endpoint/función nueva se desarrolla en una rama
+  `feature/<nombre>` creada desde `main` (pedido del usuario), no directo en `main`. No hay `gh` CLI; el push va por HTTPS con credenciales guardadas.
 
 ## Relación con House_pricing
 
@@ -28,7 +29,7 @@ El Python base de Anaconda (3.13) **no** tiene mlflow.
 ```bash
 P=/c/Users/MO/anaconda3/envs/env_house_pricing/python.exe
 $P -m uvicorn app.main:app --reload     # docs en http://127.0.0.1:8000/docs
-$P -m pytest -q                          # 11 pruebas, usan un modelo falso (sin MLflow)
+$P -m pytest -q                          # 14 pruebas, usan un modelo falso (sin MLflow)
 ```
 
 `MLFLOW_DISABLE_AGENT_HINT=1` silencia un mensaje informativo de MLflow al importarlo.
@@ -49,6 +50,8 @@ $P -m pytest -q                          # 11 pruebas, usan un modelo falso (sin
 - Endpoints: `GET /health`, `GET /model`, `POST /predict`, `POST /predict/batch`,
   `POST /predict_one_row` (una fila cruda con las 80 columnas → `prediction` + `requested_at` UTC;
   esquema `HouseFullRecord` hereda de `HouseFeatures`, las 49 columnas extra son opcionales),
+  `POST /predict_multiple_rows` (arreglo de filas crudas, mínimo 1 → `predictions: [{id (uuid4),
+  prediction, requested_at}]`; todas comparten el timestamp de la solicitud),
   `POST /saludar` (ejemplo didáctico: body `{"name": ...}` → `{"mensaje": "Hola <name>, un saludo"}`).
 
 ## Gotchas

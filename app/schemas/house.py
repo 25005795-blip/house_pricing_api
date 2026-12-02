@@ -5,6 +5,7 @@ son los que el pipeline imputa, por lo que pueden faltar en los datos crudos.
 """
 
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -158,6 +159,16 @@ class PredictionResponse(ModelInfo):
 class OneRowPredictionResponse(ModelInfo):
     prediction: float = Field(description="Precio de venta predicho (USD)")
     requested_at: datetime = Field(description="Momento (UTC) en que se recibió la solicitud")
+
+
+class RowPrediction(BaseModel):
+    id: UUID = Field(description="Identificador único generado para esta predicción")
+    prediction: float = Field(description="Precio de venta predicho (USD)")
+    requested_at: datetime = Field(description="Momento (UTC) en que se recibió la solicitud")
+
+
+class MultipleRowsPredictionResponse(ModelInfo):
+    predictions: list[RowPrediction] = Field(description="Una predicción por fila, en el mismo orden de entrada")
 
 
 class BatchPredictionResponse(ModelInfo):
