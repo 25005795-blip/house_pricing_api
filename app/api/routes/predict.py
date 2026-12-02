@@ -1,8 +1,10 @@
 """Endpoints de predicción e información del modelo en servicio."""
 
 from datetime import datetime, timezone
+from typing import Annotated
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 
 from app.api.dependencies import get_model_service
 from app.schemas.house import (
@@ -10,8 +12,10 @@ from app.schemas.house import (
     HouseFeatures,
     HouseFullRecord,
     ModelDetails,
+    MultipleRowsPredictionResponse,
     OneRowPredictionResponse,
     PredictionResponse,
+    RowPrediction,
 )
 from app.services.model import ModelService
 
@@ -39,6 +43,22 @@ def predict_one_row(row: HouseFullRecord, service: ModelService = Depends(get_mo
     requested_at = datetime.now(timezone.utc)
     [price] = service.predict([row])
     return OneRowPredictionResponse(prediction=price, requested_at=requested_at, **_model_fields(service))
+
+
+@router.post("/predict_multiple_rows", response_model=MultipleRowsPredictionResponse)
+def predict_multiple_rows(
+    rows: Annotated[list[HouseFullRecord], Body(min_length=1)],
+    service: ModelService = Depends(get_model_service),
+):
+    """Predice el precio de varias filas crudas en una sola llamada.
+
+    Recibe un arreglo de filas con todas las columnas del dataset. Cada predicción lleva su
+    propio UUID; todas comparten el timestamp de la solicitud.
+    """
+    requested_at = datetime.now(timezone.utc)
+    prices = service.predict(rows)
+    predictions = [RowPrediction(id=uuid4(), prediction=p, requested_at=requested_at) for p in prices]
+    return MultipleRowsPredictionResponse(predictions=predictions, **_model_fields(service))
 
 
 @router.post("/predict/batch", response_model=BatchPredictionResponse)
